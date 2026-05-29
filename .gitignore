@@ -1,0 +1,9 @@
+# Project exclude paths
+/aplicacoes-financeiras-common/target/
+/aplicacoes-financeiras-services/target/
+/contas-web/target/
+/duplicata-message/target/
+/fundos-capitalizacao-web/target/
+/fundos-previdencia-web/target/
+/renda-fixa-web/target/
+/renda-variavel-web/target/

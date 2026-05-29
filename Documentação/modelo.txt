@@ -1,0 +1,189 @@
+// Modelo
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@Table(name = "tb_aplicacao_financeira")
+public class AplicacaoFinanceira {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "nu_aplicacao")
+    private Integer id;
+
+    @Column(name = "tp_aplicacao", length = 20, nullable = false)
+    private String tipoAplicacao;
+
+    @Column(name = "descricao", nullable = false, length = 40)
+    private String descricao;
+
+    @Column(name = "co_certificado", nullable = false, unique = true, length = 15)
+    private String coCertificado;
+
+    @Column(name = "saldo", nullable = false, precision = 19, scale = 2)
+    private BigDecimal saldo;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "nu_cedente", nullable = false)
+    private Pessoa pessoa;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumns({
+        @JoinColumn(name = "nu_agencia", referencedColumnName = "nu_agencia", nullable = false),
+        @JoinColumn(name = "nu_operacao", referencedColumnName = "nu_operacao", nullable = false),
+        @JoinColumn(name = "nu_conta", referencedColumnName = "nu_conta", nullable = false),
+        @JoinColumn(name = "nu_dv", referencedColumnName = "nu_dv", nullable = false)
+    })
+    private ContaCorrente contaCorrente;
+
+    @Column(name = "dt_cadastro", nullable = false, columnDefinition = "DATE", updatable = false)
+    private LocalDate dataCadastro;
+
+    @Column(name = "dt_vencimento", columnDefinition = "DATE")
+    private LocalDate dataVencimento;
+
+}
+
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@Table(name = "tb_conta_corrente")
+public class ContaCorrente {
+
+    @EmbeddedId
+    private ContaCorrenteID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "nu_pessoa", nullable = false)
+    private Pessoa pessoa;
+
+    @Column(name = "vr_saldo", nullable = false)
+    private BigDecimal saldo = BigDecimal.ZERO;
+
+    @Column(name = "vr_saldo", nullable = false)
+    private BigDecimal saldoBloqueado = BigDecimal.ZERO;
+
+    @Column(name = "status", nullable = false)
+    private Boolean statusAtivo;
+
+    @Column(name = "dt_abertura", nullable = false)
+    private LocalDate dataAbertura;
+
+    @Column(name = "dt_encerramento", nullable = false)
+    private LocalDate dataEncerramento;
+}
+
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Embeddable
+public class ContaCorrenteID implements Serializable {
+
+    @Column(name = "nu_agencia", nullable = false, length = 4)
+    private Integer agencia;
+
+    @Column(name = "nu_operacao", nullable = false, length = 4)
+    private Integer operacao;
+
+    @Column(name = "nu_conta", nullable = false, length = 10)
+    private Integer conta;
+
+    @Column(name = "nu_dv", nullable = false, length = 2)
+    private Integer dv;
+
+}
+
+@Getter
+@Setter
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+@EqualsAndHashCode(of = {"id", "nome", "cpfCnpj"})
+@Entity
+@Table(name = "tb_pessoa")
+public class Pessoa {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "nu_pessoa")
+    private Integer id;
+
+    @Column(name="no_pessoa", length = 50, nullable = false)
+    private String nome;
+
+    @Column(name="co_cpfcnpj", length = 14, nullable = false, unique = true)
+    private String cpfCnpj;
+
+    @Enumerated(EnumType.ORDINAL)
+    @Column(name="tipo_pessoa", nullable = false)
+    private TipoPessoaEnum tipoPessoa;
+
+    @Column(name="dt_nascimento", nullable = false)
+    private LocalDate dtaNascimento;
+}
+
+public enum TipoPessoaEnum {
+    FISICA, JURIDICA;
+}
+
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@Table(name = "tb_previdencia")
+public class Previdencia {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "nu_previdencia")
+    private Integer codigo;
+
+    @Column(name = "ds_previdencia", nullable = false)
+    private String descricao;
+
+    @Column(name = "dt_vencimento", nullable = false)
+    private LocalDate dataVencimento;
+}
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@Table(name = "tb_fundo_previdencia")
+public class FundoPrevidencia {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "nu_fundo_previdencia")
+    private Integer nuFundoPrevidencia;
+
+    @Column(name = "nome_fundo_previdencia", nullable = false)
+    private String nomeFundoPrevidencia;
+
+    @Column(name = "codigo_certificado", nullable = false, unique = true)
+    private String codigoCertificado;
+
+    @Column(name = "vr_contribuicao", nullable = false)
+    private BigDecimal vrContribuicao;
+
+    @Column(name = "dt_vencimento", nullable = false)
+    private LocalDate dtVencimento;
+
+    @ManyToOne
+    @JoinColumn(name = "nu_previdencia", nullable = false)
+    private Previdencia previdencia;
+
+    @ManyToOne
+    @JoinColumn(name = "nu_pessoa", nullable = false)
+    private Pessoa pessoa;
+
+}

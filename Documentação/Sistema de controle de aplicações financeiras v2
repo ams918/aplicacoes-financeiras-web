@@ -1,0 +1,113 @@
+  Plano de Implementação - Sistema de Controle de Aplicações Financeiras(Módulo duplicatas)
+
+  Descrição:
+     Vamos criar um novo módulo ao sistema chamado duplicata-message. Esse módulo de messageria será responsável por trabalhar com envio e recebimento de mensagens
+	 (Texto plano, será um arquivo posicional), teremos filas de consultas de títulos por cpf/cnpj, conciliação bancárias(recebido de instituições financeiras) 
+	 e uma fila de resumo de carteira por clientes.	 
+  
+  Plano de implementação:
+  1. Configuração do Projeto
+   - Todas as configurações novas deverão respeitar a arquitetura atual. Toda a parte de negócios(Entidades, repository e services) devem ficar centralizada no projeto: aplicacoes-financeiras-services
+   - Mantenha uma arquitetura limpa, modularidade e camadas independentes.
+
+  2. Infraestrutura (Docker)
+   - Criar um arquivo docker-compose.yml para provisionar as configurações necessárias para as filas com RabbitMQ.
+   - Adicionar as configurações do rabbit no applicatio.properties
+   - Teremos as seguintes filas:
+		2.1 - Filas de resumo de carteira
+			REQ_RESUMO_CARTEIRA_CLIENTE: fila enviada pelos nossos clientes.
+			RESP_RESUMO_CARTEIRA_CLIENTE
+		2.2 - Fila de consulta de títulos
+			REQ_CONSULTA_TITULOS
+			RESP_CONSULTA_TITULOS
+
+  3. Modelo de Dados
+   - Criar as entidades (Banco, Duplicatas, Titulos, Sacados, Cedente etc) conforme as definições do arquivo: d:\Projetos\aplicacoes-financeiras-web\modelo-duplicatas.txt
+
+  4. Camada de Persistência
+   - Criar camada de repository para todas as entidades.   
+
+  5. Camada de Serviço
+   - Criar a camada de services para todas as entidades
+   
+  6- Definição de arquitetura do módulo
+	- criar o módulo duplicata-message
+	- criar as camadas de dominio, repository e services dentro do módulo: aplicacoes-financeiras-services(toda parte de dominio, services estará nesse módulo)
+	- Criar o módulo: duplicata-message(MQ)
+		- Deverá a configuraçãoes de banco. 
+			usuario: financeiro4
+			senha: 123456
+			database: aplicacoes-financeiras_db
+	- Crie um consumer DuplicataCarteiraConsumer quer irá ler os dados da fila no seguinte formato: 
+		Estrutura da da Mensagem de solicitação:
+			- CPF_CNPJ (14 Caracteres)
+			- TIPO_CONSULTA: RESUMO_CARTEIRA (15 caracteres)
+		Exemplo:
+			00071369830106RESUMO_CARTEIRA (No caso de CPF deverá preencher com zeros a esquerda)
+			95033205000180RESUMO_CARTEIRA (No caso de CNPJ deverá preencher com zeros a esquerda)  
+	- Crie um producer DuplicataCarteiraProducer para gerar o resumo da carteira a partir da solicitação recebida do consumer.
+		Ele será responsável por criar um arquivo posicional com o seguinte conteudo a partir das consulta ao banco de dados:								
+			-- Total pago
+			select  
+				tp.co_cpfcnpj,  tp.no_pessoa, sum(t.valor_pago) as total_pago
+			from db_garantias.tb_titulo t   
+			inner join db_garantias.tb_cedente tc on t.nu_cedente =  tc.nu_cedente 
+			inner join db_garantias.tb_sacado ts on t.nu_sacado = ts.nu_sacado 
+			inner join db_garantias.tb_pessoa tp on tc.nu_pessoa = tp.nu_pessoa 
+			WHERE 
+			tp.co_cpfcnpj = '71369860106' and t.dt_pagto is not null
+
+			-- Qtde total de duplicatas
+			select  
+				tp.co_cpfcnpj,  tp.no_pessoa, count(t.nu_titulo ) as qtd_total_duplicatas
+			from db_garantias.tb_titulo t   
+			inner join db_garantias.tb_cedente tc on t.nu_cedente =  tc.nu_cedente 
+			inner join db_garantias.tb_sacado ts on t.nu_sacado = ts.nu_sacado 
+			inner join db_garantias.tb_pessoa tp on tc.nu_pessoa = tp.nu_pessoa 
+			WHERE 
+			tp.co_cpfcnpj = '71369860106'
+			group by 
+				tp.co_cpfcnpj,  tp.no_pessoa
+				
+			-- valor total da carteira
+			select  
+				tp.co_cpfcnpj,  tp.no_pessoa, sum(t.valor) as total_carteira
+			from db_garantias.tb_titulo t   
+			inner join db_garantias.tb_cedente tc on t.nu_cedente =  tc.nu_cedente 
+			inner join db_garantias.tb_sacado ts on t.nu_sacado = ts.nu_sacado 
+			inner join db_garantias.tb_pessoa tp on tc.nu_pessoa = tp.nu_pessoa 
+			WHERE 
+			tp.co_cpfcnpj = '71369860106' 	
+
+			-- total protesto
+			select  
+				tp.co_cpfcnpj,  tp.no_pessoa, sum(t.valor) as total_carteira
+			from db_garantias.tb_titulo t   
+			inner join db_garantias.tb_cedente tc on t.nu_cedente =  tc.nu_cedente 
+			inner join db_garantias.tb_sacado ts on t.nu_sacado = ts.nu_sacado 
+			inner join db_garantias.tb_pessoa tp on tc.nu_pessoa = tp.nu_pessoa 
+			WHERE 
+			tp.co_cpfcnpj = '71369860106' and t.dt_protesto is not null
+
+			-- total baixadas
+			select  
+				tp.co_cpfcnpj,  tp.no_pessoa, sum(t.valor) as total_carteira
+			from db_garantias.tb_titulo t   
+			inner join db_garantias.tb_cedente tc on t.nu_cedente =  tc.nu_cedente 
+			inner join db_garantias.tb_sacado ts on t.nu_sacado = ts.nu_sacado 
+			inner join db_garantias.tb_pessoa tp on tc.nu_pessoa = tp.nu_pessoa 
+			WHERE 
+			tp.co_cpfcnpj = '71369860106' and t.dt_baixa is not null		
+		
+		Estrutura da da Mensagem de resposta:
+			CPF_CNPJ                  14 caracteres
+			NOME Cedente              40 caracteres
+			Valor Total Duplicatas    12 digitos numéricos(10 inteiros e 2 decimais) (Deverá ser preenchido com zeros a esquerda com tamanho máximo de 12 caracteres).
+			Qtde Total Duplicatas     4 digitos numérios (Deverá ser preenchido com zeros a esquerda com tamanho máximo de 4 caracteres).
+			Valor Total Protestadas   12 digitos numéricos(10 inteiros e 2 decimais) (Deverá ser preenchido com zeros a esquerda com tamanho máximo de 12 caracteres).
+			Valor Total Baixadas      12 digitos numéricos(10 inteiros e 2 decimais) (Deverá ser preenchido com zeros a esquerda com tamanho máximo de 12 caracteres).
+			Valor Total Vencidas      12 digitos numéricos(10 inteiros e 2 decimais) (Deverá ser preenchido com zeros a esquerda com tamanho máximo de 12 caracteres).
+			Valor Total Pagas         12 digitos numéricos(10 inteiros e 2 decimais) (Deverá ser preenchido com zeros a esquerda com tamanho máximo de 12 caracteres).
+
+
+  

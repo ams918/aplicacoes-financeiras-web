@@ -1,0 +1,7 @@
+  Plano de Implementação - Sistema de Controle de Aplicações Financeiras(Módulo duplicatas)
+
+  Descrição:
+     Vamos criar adicionar observabilidade e metricas com filas para o módulo de duplicatas. O objetivo é criar um consumer que irá ler as mensagens de solicitação de resumo de carteira e um producer que irá gerar o resumo da carteira a partir da consulta ao banco	 de dados e enviar a resposta para a fila de resposta.
+  
+  Plano de implementação:
+     Em andamento....

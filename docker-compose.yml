@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  # Infraestrutura de banco de dados e mensageria
+  db:
+    image: mysql:8.0
+    container_name: financeiro_db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: aplicacoes-financeiras_db
+      MYSQL_USER: financeiro
+      MYSQL_PASSWORD: 123456
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  # Módulo de duplicatas
+  duplicata-message:
+    build:
+      context: .
+      dockerfile: duplicata-message/Dockerfile
+    container_name: duplicata-message
+    ports:
+      - "8084:8080"
+    depends_on:
+      - db
+      - rabbitmq
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/aplicacoes-financeiras_db
+      - SPRING_RABBITMQ_HOST=rabbitmq
+  # Módulo de Conta Corrente
+  contas-web:
+    build:
+      context: .
+      dockerfile: contas-web/Dockerfile
+    container_name: contas-web
+    ports:
+      - "8081:8080"
+    depends_on:
+      - db
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/aplicacoes-financeiras_db
+  # Módulos de Renda Fixa e Renda Variável
+  renda-fixa-web:
+    build:
+      context: .
+      dockerfile: renda-fixa-web/Dockerfile
+    container_name: renda-fixa-web
+    ports:
+      - "8082:8080"
+    depends_on:
+      - db
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/aplicacoes-financeiras_db
+
+  renda-variavel-web:
+    build:
+      context: .
+      dockerfile: renda-variavel-web/Dockerfile
+    container_name: renda-variavel-web
+    ports:
+      - "8083:8080"
+    depends_on:
+      - db
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/aplicacoes-financeiras_db
+
+volumes:
+  mysql_data:

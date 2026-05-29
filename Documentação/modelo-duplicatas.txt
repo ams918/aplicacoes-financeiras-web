@@ -1,0 +1,159 @@
+// Modelo Duplicatas
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@Table(name = "tb_banco")
+public class Banco {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "nu_banco")
+    private Integer id;
+
+    @Column(name="no_banco", length = 50, nullable = false)
+    private String nome;
+
+    @Column(name="co_cnpj", length = 14, nullable = false, unique = true)
+    private String cnpj;
+}
+
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@Table(name = "tb_cedente")
+public class Cedente {
+
+ @Id
+ @GeneratedValue(strategy = GenerationType.IDENTITY)
+ @Column(name = "nu_cedente")
+ private Integer id;
+
+ @Column(name="nome", length = 12, unique = true, nullable = false)
+ private String coCedente;
+
+ @ManyToOne(fetch = FetchType.LAZY)
+ @JoinColumn(name="nu_pessoa", nullable = false)
+ private Pessoa pessoa;
+
+ @ManyToMany(fetch = FetchType.EAGER)
+ @JoinTable(
+         name = "tb_cedente_sacado",
+         joinColumns = @JoinColumn(name = "nu_cedente"),
+         inverseJoinColumns = @JoinColumn(name = "nu_sacado")
+ )
+ private List<Sacado> sacado;
+ @OneToMany(mappedBy = "cedente", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+ private List<Titulo> titulos;
+
+ @Column(name = "status", nullable = false)
+ private Boolean ativo;
+}
+
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Entity
+@Table(name = "tb_conta_corrente")
+public class ContaCorrente {
+
+    @EmbeddedId
+    private ContaCorrenteID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "nu_pessoa", nullable = false)
+    private Pessoa pessoa;
+
+    @Column(name = "vr_saldo", nullable = false)
+    private BigDecimal saldo = BigDecimal.ZERO;
+
+    @Column(name = "vr_saldo_bloqueado", nullable = false)
+    private BigDecimal saldoBloqueado = BigDecimal.ZERO;
+
+    @Column(name = "status", nullable = false)
+    private Boolean statusAtivo;
+
+    @Column(name = "dt_abertura", nullable = false)
+    private LocalDate dataAbertura;
+
+    @Column(name = "dt_encerramento", nullable = false)
+    private LocalDate dataEncerramento;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "nu_banco", nullable = false)
+    private Banco banco;
+}
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Embeddable
+public class ContaCorrenteID implements Serializable {
+
+    @Column(name = "nu_agencia", nullable = false, length = 4)
+    private Integer agencia;
+
+    @Column(name = "nu_operacao", nullable = false, length = 4)
+    private Integer operacao;
+
+    @Column(name = "nu_conta", nullable = false, length = 10)
+    private Integer conta;
+
+    @Column(name = "nu_dv", nullable = false, length = 2)
+    private Integer dv;
+
+}
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@EqualsAndHashCode(of = {"id", "coNossoNumero"})
+@Entity
+@Table(name = "tb_titulo")
+public class Titulo {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name="nu_titulo")
+    private Integer id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "nu_sacado", nullable = false)
+    private Sacado sacado;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "nu_cedente", nullable = false)
+    private Cedente cedente;
+
+    @Column(name="nome", length = 48, unique = true, nullable = false)
+    private String coNossoNumero;
+
+    @Column(name = "dt_emissao", nullable = false)
+    private LocalDate dataEmissao;
+
+    @Column(name = "dt_vencimento", nullable = false)
+    private LocalDate dataVencimento;
+
+    @Column(name = "dt_pagto", nullable = false)
+    private LocalDate dataPagto;
+
+    @Convert(converter = SituacaoTituloEnumConverter.class)
+    @Column(name="st_titulo", nullable = false)
+    private SituacaoTituloEnum situacao;
+
+    @Column(name = "valor", nullable = false)
+    private BigDecimal valor = BigDecimal.ZERO;
+
+    @Column(name = "valor_pago", nullable = false)
+    private BigDecimal valorPago = BigDecimal.ZERO;
+
+}

@@ -1,0 +1,216 @@
+  Plano de Implementação - Sistema de Controle de Aplicações Financeiras
+
+  Descrição:
+     Criar uma aplicação Spring Boot que ofereça o controle aplicações finaceiras(renda fixa, renda variavel, contas, fundos de previdencia etc), será
+	 criado endpoints rest para gerenciamento do sistema e persistencia dos dados em banco de dados relacional(mysql).
+	 O Sistema deverá ter serviço de consulta, bloqueio e desbloqueios de aplicações financeiras (Integração com outros sistemas B2B).
+  
+  Plano de implementação:
+
+  1. Configuração do Projeto
+   - Gerar um projeto SpringBoot (Maven) e JAVA 21 com as dependências: spring-jpa, spring-web e lombok.
+   - Crie uma arquitetura limpa.
+   - Toda parte de serviços rest deverá ser feita com DTO e mapstruct para as suas respectivas entidades.
+   - Deverá ter um handler de erros centralizado apresentando uma mensagem padronizada de exceções.   
+
+  2. Infraestrutura (Docker)
+   - Criar um arquivo docker-compose.yml para provisionar as configurações de banco de dados e infra da aplicação.
+
+  3. Modelo de Dados
+   - Criar as entidades conforme as definições do arquivo: d:\Projetos\aplicacoes-financeiras-web\modelo.txt   
+
+  4. Camada de Persistência
+   - Criar camada de repository para todas as entidades.
+
+  5. Camada de Serviço
+   - Criar a camada de services para todas as entidades(Será compartilhado com os demais módulos do sistema)
+   
+  6- Definição de arquitetura de camadas do projeto
+	- criar o projeto principal aplicacoes-financeiras-web(pom parent)
+	- criar as camadas de dominio, repository e services em um módulo: aplicacoes-financeiras-services(toda parte de dominio, services estará nesse módulo)
+	- Criar o módulo: renda-fixa-web(Rest)
+		- Deverá criar um docker-compose com configuraçãoes de banco. 
+			usuario: financeiro
+			senha: 123456
+			database: aplicacoes-financeiras_db
+		- Configuração da Aplicação (application.properties) para subir na porta: 8081
+        - Configurar conexões de acesso ao banco de dados: aplicacoes-financeiras_db
+	- Criar o módulo: renda-varial-web(Rest)
+		- Deverá criar um docker-compose com configuraçãoes de banco. 
+			usuario: financeiro
+			senha: 123456
+			database: aplicacoes-financeiras_db
+		- Configuração da Aplicação (application.properties) para subir na porta: 8082
+        - Configurar conexões de acesso ao banco de dados: aplicacoes-financeiras_db
+	- Criar o módulo: contas-web(Rest)
+		- Deverá criar um docker-compose com configuraçãoes de banco. 
+			usuario: financeiro
+			senha: 123456
+			database: aplicacoes-financeiras_db
+		- Configuração da Aplicação (application.properties) para subir na porta: 8083
+        - Configurar conexões de acesso ao banco de dados: aplicacoes-financeiras_db
+	- Criar o módulo: fundos-previdencia-web(Rest)
+		- Deverá criar um docker-compose com configuraçãoes de banco. 
+			usuario: financeiro
+			senha: 123456
+			database: aplicacoes-financeiras_db
+		- Configuração da Aplicação (application.properties) para subir na porta: 8083
+        - Configurar conexões de acesso ao banco de dados: aplicacoes-financeiras_db
+	- Criar o módulo: fundos-capitalizacao-web(Rest)
+		- Deverá criar um docker-compose com configuraçãoes de banco. 
+			usuario: financeiro
+			senha: 123456
+			database: aplicacoes-financeiras_db
+		- Configuração da Aplicação (application.properties) para subir na porta: 8084
+        - Configurar conexões de acesso ao banco de dados: aplicacoes-financeiras_db
+
+  7. Criar o módulo: renda-fixa-web(Rest)
+	- Criar a controller RendaFixaController com os endpoints:
+		- GET /api/renda-fixa/{cpfCnpj}/consultar?page=0&pageSize=10		
+		response:{
+			aplicacoes:[{
+					"coCertificado": "20260522-001-09",
+					"descricao": "CDB - XPTO 1234",
+					"valor": 10000.00,				
+					"agencia": "0012",
+					"operacao": "0001",
+					"conta": "00007890",
+					"dv": "01"				
+				}
+			]
+		}
+		- POST /api/renda-fixa/{cpfCnpj}/bloquear
+			body: {
+					"DadosBloqueio": {
+						"coCertificado": "20260522-001-09",						
+						"valor": 100.00,
+						"valor": 10000.00,				
+						"agencia": "0012",
+						"operacao": "0001",
+						"conta": "00007890",
+						"dv": "01",
+						"dataVencimento": "2027-10-01"						
+					}
+			    }
+			response:
+				"ConfirmacaoBloqueio": {
+					"notaBloqueio": "2026052200109-001"
+					"valorBloqueado": 100.00,					
+					"status": "BLOQUEADO"
+				}
+			
+		- PUT /api/renda-fixa/{cpfCnpj}/desbloquear
+			body: {
+					"DadosDesBloqueio": {
+						"coCertificado": "20260522-001-09",						
+						"notaBloqueio":  "2026052200109-001"
+						"valorDesBloqueado": 100.00,	
+					}
+			    }
+			response:
+				"ConfirmacaoDesBloqueio": {
+					"notaDesBloqueio": "2026052200109-001"			
+					"status": "DESBLOQUEADO"
+				}
+	8. Criar o módulo: renda-variavel-web(Rest)
+	- Criar a controller RendaVariavelController com os endpoints:
+		- GET /api/renda-variavel/{cpfCnpj}/consultar?page=0&pageSize=10		
+		response:{
+			fundos:[{
+					"numeroFundo": "0089",
+					"descricao": "FUNDO XPTO",
+					"valor": 10000.00,				
+					"agencia": "0012",
+					"operacao": "0001",
+					"conta": "00007890",					
+					"dv": "01",
+					"dataVencimento": "2027-10-01"
+				}
+			]
+		}
+		- POST /api/renda-variavel/{cpfCnpj}/bloquear
+			body: {
+					"DadosBloqueio": {
+						"numeroFundo": "0089",						
+						"valor": 100.00,
+						"valor": 10000.00,				
+						"agencia": "0012",
+						"operacao": "0001",
+						"conta": "00007890",
+						"dv": "01"	
+					}
+			    }
+			response:
+				"ConfirmacaoBloqueio": {
+					"notaBloqueio": "2026052200109-001"
+					"valorBloqueado": 100.00,					
+					"status": "BLOQUEADO"
+				}
+			
+		- PUT /api/renda-variavel/{cpfCnpj}/desbloquear
+			body: {
+					"DadosDesBloqueio": {
+						"numeroFundo": "20260522-001-09",						
+						"notaBloqueio":  "2026052200109-001"
+						"valorDesBloqueado": 100.00,	
+					}
+			    }
+			response:
+				"ConfirmacaoDesBloqueio": {
+					"notaDesBloqueio": "2026052200109-001"			
+					"status": "DESBLOQUEADO"
+				}
+	9. Criar o módulo: conta-web(Rest)
+	- Criar a controller ContaController com os endpoints:
+		- GET /api/contas/{cpfCnpj}/consultar?page=0&pageSize=10		
+		response:{
+			"contas":[{
+					"agencia": "0012",
+					"operacao": "0001",
+					"conta": "00007890",
+					"dv": "01",
+					"saldo": 10000.00,				
+					"saldoBloqueado": 0.00,
+					"saldoDisponivel": 10000.00,
+					"situacao:" "ATIVA"
+				}
+			]
+		}
+		- POST /api/renda-variavel/{cpfCnpj}/bloquear
+			body: {
+					"DadosBloqueio": {
+						"valor": 10000.00,				
+						"agencia": "0012",
+						"operacao": "0001",
+						"conta": "00007890",
+						"dv": "01"	
+					}
+			    }
+			response:
+				"ConfirmacaoBloqueio": {		
+					"agencia": "0012",
+					"operacao": "0001",
+					"conta": "00007890,
+					"dv": "01",	
+					"valorBloqueado": 100.00,					
+					"status": "BLOQUEADO"
+				}
+			
+		- PUT /api/renda-variavel/{cpfCnpj}/desbloquear
+			body: {
+					"DadosDesBloqueio": {
+						"valorDesBloqueado": 10000.00,				
+						"agencia": "0012",
+						"operacao": "0001",
+						"conta": "00007890,
+						"dv": "01"
+					}
+			    }
+			response:
+				"ConfirmacaoDesBloqueio": {
+					"agencia": "0012",
+					"operacao": "0001",
+					"conta": "00007890,
+					"dv": "01",
+					"status": "DESBLOQUEADO"
+				}
